@@ -1,6 +1,6 @@
 import type { AdoptionRequest, Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { conflict, notFound } from '../../lib/errors';
+import { conflict, isConcurrencyConflict, notFound } from '../../lib/errors';
 import { normalizeBrazilianPhone } from '../../lib/phone';
 import { buildWhatsAppUrl } from '../../lib/whatsapp';
 import { toPublicAnimal } from '../animals/service';
@@ -29,30 +29,31 @@ function toAdminRequest(request: AdoptionRequest & { animal?: Parameters<typeof 
 export async function createAdoptionRequest(input: CreateAdoptionRequestInput) {
   const whatsapp = normalizeBrazilianPhone(input.applicantWhatsapp);
 
-  const animal = await prisma.animal.findFirst({
-    where: { id: input.animalId, deletedAt: null },
-  });
+  const { animal, request } = await prisma.$transaction(async (tx) => {
+    const animal = await tx.animal.findFirst({
+      where: { id: input.animalId, deletedAt: null },
+    });
+    if (!animal) throw notFound('Animal não encontrado.');
+    if (animal.status !== 'available') throw conflict('Animal não está disponível para adoção.');
 
-  if (!animal) {
-    throw notFound('Animal não encontrado.');
-  }
-  if (animal.status !== 'available') {
-    throw conflict('Animal não está disponível para adoção.');
-  }
-
-  const request = await prisma.adoptionRequest.create({
-    data: {
-      animalId: animal.id,
-      applicantName: input.applicantName,
-      applicantWhatsapp: whatsapp,
-      applicantEmail: input.applicantEmail,
-      city: input.city,
-      neighborhood: input.neighborhood,
-      housingType: input.housingType,
-      hasOtherPets: input.hasOtherPets,
-      agreedToTerms: true,
-      status: 'pending',
-    },
+    const request = await tx.adoptionRequest.create({
+      data: {
+        animalId: animal.id,
+        applicantName: input.applicantName,
+        applicantWhatsapp: whatsapp,
+        applicantEmail: input.applicantEmail,
+        city: input.city,
+        neighborhood: input.neighborhood,
+        housingType: input.housingType,
+        hasOtherPets: input.hasOtherPets,
+        agreedToTerms: true,
+        status: 'pending',
+      },
+    });
+    return { animal, request };
+  }, { isolationLevel: 'Serializable' }).catch((error: unknown) => {
+    if (isConcurrencyConflict(error)) throw conflict('Animal foi atualizado durante a solicitação.');
+    throw error;
   });
 
   const settings = await prisma.ngoSettings.findFirst();
@@ -192,6 +193,9 @@ export async function approveRequest(id: string, actorUserId: string) {
         createdAt: adoption.createdAt.toISOString(),
       },
     };
+  }, { isolationLevel: 'Serializable' }).catch((error: unknown) => {
+    if (isConcurrencyConflict(error)) throw conflict('Solicitação entrou em conflito com outra adoção.');
+    throw error;
   });
 }
 

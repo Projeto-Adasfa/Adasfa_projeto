@@ -48,3 +48,10 @@ export function payloadTooLarge(message = 'Arquivo muito grande.') {
 export function unsupportedMedia(message = 'Tipo de arquivo não suportado.') {
   return new AppError('UNSUPPORTED_MEDIA_TYPE', message, 415);
 }
+
+export function isConcurrencyConflict(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: unknown; message?: unknown };
+  return candidate.code === 'P2034' || candidate.code === 'P2002' || candidate.code === '40P01' ||
+    (typeof candidate.message === 'string' && /40P01|deadlock detected/i.test(candidate.message));
+}

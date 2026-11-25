@@ -1,6 +1,6 @@
-import type { Animal, Prisma } from '@prisma/client';
+import { Prisma, type Animal } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { conflict, notFound } from '../../lib/errors';
+import { conflict, isConcurrencyConflict, notFound } from '../../lib/errors';
 import type {
   AdminAnimalsQuery,
   CreateAnimalInput,
@@ -242,5 +242,10 @@ export async function markAnimalAdoptedManually(id: string, input: MarkAdoptedIn
         createdAt: adoption.createdAt.toISOString(),
       },
     };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }).catch((error: unknown) => {
+    if (isConcurrencyConflict(error)) {
+      throw conflict('Adoção entrou em conflito com outra operação.');
+    }
+    throw error;
   });
 }

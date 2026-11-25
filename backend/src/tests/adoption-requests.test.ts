@@ -40,6 +40,25 @@ describe('adoption-requests', () => {
     expect(res.body.data.whatsappUrl).toContain(encodeURIComponent('Luna'));
   });
 
+  it('pedido público concorrente com adoção manual não deixa pedido pendente', async () => {
+    await createUser({ email: 'admin@test.com', password: 'Password123!', role: 'admin' });
+    const token = await loginAs('admin@test.com', 'Password123!');
+    const animal = await createAnimal();
+
+    const [created, adopted] = await Promise.all([
+      request(app).post('/api/v1/adoption-requests').send(validPayload(animal.id)),
+      request(app)
+        .post(`/api/v1/admin/animals/${animal.id}/mark-adopted`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ notes: 'Adoção presencial' }),
+    ]);
+
+    expect([created.status, adopted.status].sort()).toMatchObject([201, expect.any(Number)]);
+    expect([created.status, adopted.status].every((status) => [201, 409].includes(status))).toBe(true);
+    expect(await prisma.adoption.count({ where: { animalId: animal.id } })).toBe(1);
+    expect(await prisma.adoptionRequest.count({ where: { animalId: animal.id, status: 'pending' } })).toBe(0);
+  });
+
   it('voluntário não pode aprovar solicitação', async () => {
     await createUser({ email: 'vol@test.com', password: 'Password123!', role: 'voluntario' });
     const token = await loginAs('vol@test.com', 'Password123!');
