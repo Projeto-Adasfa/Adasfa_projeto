@@ -1,12 +1,24 @@
+# Dependencies
 node_modules/
+.pnp
+.pnp.*
+
+# Next.js / Front-end
+.next/
+out/
+build/
+.vercel
+
+# Back-end / Build
 dist/
-.env.local
-.env.test
 coverage/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS
 *.log
 .DS_Store
-uploads/
-.vscode/
-.idea/
-uploads-test/
-.env
+Thumbs.db
