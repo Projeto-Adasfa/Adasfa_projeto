@@ -23,7 +23,7 @@ export default function Header() {
 
         <Link href="/" className="brand" aria-label="ADFASA - Início">
           <Image
-            src="/images/logo.png"
+            src="/images/logo.jpg"
             alt="Logo ADFASA"
             width={48}
             height={48}

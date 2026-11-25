@@ -15,7 +15,7 @@ export async function list(_req: Request, res: Response, next: NextFunction) {
 
 export async function create(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await usersService.createUser(req.body as CreateUserInput);
+    const user = await usersService.createUser(req.user!.id, req.body as CreateUserInput);
     return sendData(res, user, 201);
   } catch (error) {
     return next(error);
@@ -24,7 +24,7 @@ export async function create(req: Request, res: Response, next: NextFunction) {
 
 export async function update(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await usersService.updateUser(paramId(req), req.body as UpdateUserInput);
+    const user = await usersService.updateUser(req.user!.id, paramId(req), req.body as UpdateUserInput);
     return sendData(res, user);
   } catch (error) {
     return next(error);
