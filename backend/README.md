@@ -39,6 +39,7 @@ Health: `http://localhost:3333/health`
 | `npm test` | Vitest (usa `DATABASE_URL_TEST`) |
 | `npm run prisma:migrate` | Migrations em desenvolvimento |
 | `npm run prisma:seed` | Seed idempotente do admin |
+| `ALLOW_DEMO_SEED=true npm run prisma:seed:demo` | Dados demonstrativos (somente banco com sufixo `_demo` ou `_test`) |
 
 ## Autenticação
 
@@ -62,6 +63,10 @@ A coluna `whatsapp_sent_status` foi omitida propositalmente.
 
 Dados pessoais de candidatos são restritos a administradores.  
 A ONG deve publicar aviso de privacidade e política de retenção/exclusão próprios.
+
+## Auditoria administrativa
+
+Alterações em Pix, WhatsApp e permissões, além de aprovações e rejeições de pedidos, geram registros com o identificador do responsável, a ação e os campos alterados. Os valores de Pix/WhatsApp, senhas, tokens e dados preenchidos por candidatos não são copiados para esses registros nem para logs de requisições. O prazo e o processo de retenção/exclusão dos registros de auditoria seguem pendentes de decisão da ONG; veja `DECISOES.md`.
 
 ## Exemplos curl
 
@@ -95,6 +100,7 @@ curl -s -X POST http://localhost:3333/api/v1/adoption-requests \
 1. Provisionar PostgreSQL e definir `DATABASE_URL`
 2. Definir `JWT_SECRET` forte, `FRONTEND_URL` e `PUBLIC_BASE_URL`
 3. Garantir volume persistente para `UPLOAD_DIR` (padrão `uploads`)
-4. `npm ci && npm run build && npx prisma migrate deploy && npm run prisma:seed`
-5. `npm start`
-6. Desabilitar Swagger em produção com `ENABLE_SWAGGER=false` se desejado
+4. `npm ci && npm run build && npx prisma migrate deploy`
+5. Crie o administrador inicial uma única vez com `npm run prisma:seed` e uma senha forte fornecida pelo ambiente. O seed de demonstração nunca faz parte do deploy.
+6. `npm start`
+7. Swagger fica desabilitado por padrão em produção.

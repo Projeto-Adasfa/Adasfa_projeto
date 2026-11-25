@@ -29,7 +29,7 @@ export default function HomePage() {
 
           <div className="hero-photo hero-photo-main">
             <Image
-              src="/images/image%204.png"
+              src="/images/animais-acolhidos.jpg"
               alt="Animais acolhidos pela associação"
               fill
               priority
@@ -39,7 +39,7 @@ export default function HomePage() {
 
           <div className="hero-photo hero-photo-secondary">
             <Image
-              src="/images/image%204.png"
+              src="/images/animais-acolhidos.jpg"
               alt="Animais que recebem cuidados da ADFASA"
               fill
               sizes="(max-width: 768px) 75vw, 350px"
@@ -102,7 +102,7 @@ export default function HomePage() {
 
             <div className="about-photo about-photo-one">
               <Image
-                src="/images/image%204.png"
+                src="/images/animais-acolhidos.jpg"
                 alt="Cuidados oferecidos aos animais"
                 fill
                 sizes="(max-width: 768px) 90vw, 420px"
@@ -111,7 +111,7 @@ export default function HomePage() {
 
             <div className="about-photo about-photo-two">
               <Image
-                src="/images/image%204.png"
+                src="/images/animais-acolhidos.jpg"
                 alt="Animais protegidos pela associação"
                 fill
                 sizes="(max-width: 768px) 90vw, 420px"
