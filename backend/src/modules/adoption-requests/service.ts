@@ -1,6 +1,6 @@
 import type { AdoptionRequest, Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { conflict, notFound } from '../../lib/errors';
+import { conflict, isConcurrencyConflict, notFound } from '../../lib/errors';
 import { normalizeBrazilianPhone } from '../../lib/phone';
 import { buildWhatsAppUrl } from '../../lib/whatsapp';
 import { toPublicAnimal } from '../animals/service';
@@ -51,7 +51,7 @@ export async function createAdoptionRequest(input: CreateAdoptionRequestInput) {
     });
     return { animal, request };
   }, { isolationLevel: 'Serializable' }).catch((error: unknown) => {
-    if (isSerializationConflict(error)) throw conflict('Animal foi atualizado durante a solicitação.');
+    if (isConcurrencyConflict(error)) throw conflict('Animal foi atualizado durante a solicitação.');
     throw error;
   });
 
@@ -185,16 +185,9 @@ export async function approveRequest(id: string) {
       },
     };
   }, { isolationLevel: 'Serializable' }).catch((error: unknown) => {
-    if (isSerializationConflict(error)) throw conflict('Solicitação entrou em conflito com outra adoção.');
+    if (isConcurrencyConflict(error)) throw conflict('Solicitação entrou em conflito com outra adoção.');
     throw error;
   });
-}
-
-function isSerializationConflict(error: unknown): boolean {
-  return Boolean(
-    error && typeof error === 'object' && 'code' in error &&
-      (error.code === 'P2034' || error.code === 'P2002'),
-  );
 }
 
 export async function rejectRequest(id: string) {
