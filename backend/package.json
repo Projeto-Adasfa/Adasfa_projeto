@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "description": "API REST — Sistema de Gestão de Adoções da ONG ADAFA",
   "private": true,
-  "main": "dist/server.js",
+  "main": "dist/src/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc && node scripts/copy-file-type-compat.cjs",
-    "start": "node dist/server.js",
+    "start": "node dist/src/server.js",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -20,7 +20,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "license": "UNLICENSED",
   "dependencies": {
