@@ -35,7 +35,7 @@ export async function getById(req: Request, res: Response, next: NextFunction) {
 
 export async function approve(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await service.approveRequest(paramId(req));
+    const result = await service.approveRequest(paramId(req), req.user!.id);
     return sendData(res, result);
   } catch (error) {
     return next(error);
@@ -44,7 +44,7 @@ export async function approve(req: Request, res: Response, next: NextFunction) {
 
 export async function reject(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await service.rejectRequest(paramId(req));
+    const result = await service.rejectRequest(paramId(req), req.user!.id);
     return sendData(res, result);
   } catch (error) {
     return next(error);

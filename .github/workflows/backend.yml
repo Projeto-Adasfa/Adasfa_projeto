@@ -1,0 +1,64 @@
+name: Backend QA
+
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: adafa
+          POSTGRES_PASSWORD: adafa
+          POSTGRES_DB: adafa_db_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U adafa -d adafa_db_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL_TEST: postgresql://adafa:adafa@localhost:5432/adafa_db_test?schema=public
+      DATABASE_URL: postgresql://adafa:adafa@localhost:5432/adafa_db_test?schema=public
+      NODE_ENV: test
+      JWT_SECRET: ci-test-secret-with-at-least-32-characters
+      FRONTEND_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - name: Check compiled API health endpoint
+        shell: bash
+        run: |
+          npm start > /tmp/adafa-api.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3333/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/adafa-api.log
+          exit 1

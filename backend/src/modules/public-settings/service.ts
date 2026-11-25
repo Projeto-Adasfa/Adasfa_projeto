@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma';
 import { normalizeBrazilianPhone } from '../../lib/phone';
 import type { UpdateSettingsInput } from './schemas';
+import { recordAudit } from '../../lib/audit';
 
 async function ensureSettings() {
   const existing = await prisma.ngoSettings.findFirst();
@@ -30,7 +31,7 @@ export async function getAdminSettings() {
   };
 }
 
-export async function updateSettings(input: UpdateSettingsInput) {
+export async function updateSettings(actorUserId: string, input: UpdateSettingsInput) {
   const settings = await ensureSettings();
 
   let ngoWhatsapp = input.ngoWhatsapp;
@@ -38,14 +39,28 @@ export async function updateSettings(input: UpdateSettingsInput) {
     ngoWhatsapp = normalizeBrazilianPhone(ngoWhatsapp);
   }
 
-  const updated = await prisma.ngoSettings.update({
-    where: { id: settings.id },
-    data: {
-      ...(input.ngoWhatsapp !== undefined ? { ngoWhatsapp } : {}),
-      ...(input.pixKey !== undefined ? { pixKey: input.pixKey } : {}),
-      ...(input.pixBeneficiary !== undefined ? { pixBeneficiary: input.pixBeneficiary } : {}),
-      ...(input.pixQrCodeUrl !== undefined ? { pixQrCodeUrl: input.pixQrCodeUrl } : {}),
-    },
+  const changedFields = (['ngoWhatsapp', 'pixKey', 'pixBeneficiary', 'pixQrCodeUrl'] as const)
+    .filter((field) => input[field] !== undefined);
+  const updated = await prisma.$transaction(async (tx) => {
+    const updated = await tx.ngoSettings.update({
+      where: { id: settings.id },
+      data: {
+        ...(input.ngoWhatsapp !== undefined ? { ngoWhatsapp } : {}),
+        ...(input.pixKey !== undefined ? { pixKey: input.pixKey } : {}),
+        ...(input.pixBeneficiary !== undefined ? { pixBeneficiary: input.pixBeneficiary } : {}),
+        ...(input.pixQrCodeUrl !== undefined ? { pixQrCodeUrl: input.pixQrCodeUrl } : {}),
+      },
+    });
+    if (changedFields.length) {
+      await recordAudit(tx, {
+        actorUserId,
+        action: 'settings.updated',
+        entity: 'ngo_settings',
+        entityId: updated.id,
+        details: { changedFields },
+      });
+    }
+    return updated;
   });
 
   return {
