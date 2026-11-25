@@ -12,14 +12,23 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().url(),
   PUBLIC_BASE_URL: z.string().url().default('http://localhost:3333'),
   UPLOAD_DIR: z.string().default('uploads'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   SEED_ADMIN_NAME: z.string().default('Administrador'),
   SEED_ADMIN_EMAIL: z.string().email().default('admin@example.com'),
   SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
-  ENABLE_SWAGGER: z
-    .string()
-    .optional()
-    .transform((v) => v !== 'false' && v !== '0'),
-});
+  ENABLE_SWAGGER: z.string().optional(),
+}).superRefine((values, context) => {
+  if (values.NODE_ENV === 'production') {
+    if (values.JWT_SECRET.length < 32 || /replace|example|test-secret/i.test(values.JWT_SECRET)) {
+      context.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'Use a unique production JWT secret with at least 32 characters.' });
+    }
+  }
+}).transform((values) => ({
+  ...values,
+  ENABLE_SWAGGER: values.ENABLE_SWAGGER === undefined
+    ? values.NODE_ENV !== 'production'
+    : values.ENABLE_SWAGGER !== 'false' && values.ENABLE_SWAGGER !== '0',
+}));
 
 const parsed = envSchema.safeParse(process.env);
 
@@ -41,6 +50,7 @@ export const env = (parsed.success
       FRONTEND_URL: process.env.FRONTEND_URL ?? 'http://localhost:3000',
       PUBLIC_BASE_URL: process.env.PUBLIC_BASE_URL ?? 'http://localhost:3333',
       UPLOAD_DIR: process.env.UPLOAD_DIR ?? 'uploads',
+      TRUST_PROXY_HOPS: Number(process.env.TRUST_PROXY_HOPS ?? 0),
       SEED_ADMIN_NAME: 'Administrador',
       SEED_ADMIN_EMAIL: 'admin@example.com',
       SEED_ADMIN_PASSWORD: undefined,

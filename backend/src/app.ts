@@ -24,6 +24,8 @@ import { ensureUploadDirs } from './modules/media/service';
 export function createApp() {
   const app = express();
 
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
+
   void ensureUploadDirs();
 
   app.use(
@@ -52,9 +54,7 @@ export function createApp() {
     });
   });
 
-  if (env.ENABLE_SWAGGER && env.NODE_ENV !== 'production') {
-    setupSwagger(app);
-  } else if (env.ENABLE_SWAGGER && env.NODE_ENV === 'production') {
+  if (env.ENABLE_SWAGGER) {
     setupSwagger(app);
   }
 
