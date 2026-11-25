@@ -14,9 +14,10 @@ const testUrl = process.env.DATABASE_URL_TEST;
 if (!testUrl) {
   throw new Error('DATABASE_URL_TEST is required; tests never fall back to DATABASE_URL.');
 }
-const testDatabaseName = new URL(testUrl).pathname.slice(1);
-if (!/(?:_test)$/.test(testDatabaseName)) {
-  throw new Error('Refusing test cleanup: DATABASE_URL_TEST database name must end in _test.');
+const parsedTestUrl = new URL(testUrl);
+const testDatabaseName = parsedTestUrl.pathname.slice(1);
+if (!/(?:_test)$/.test(testDatabaseName) || !['localhost', '127.0.0.1', '[::1]', 'postgres'].includes(parsedTestUrl.hostname)) {
+  throw new Error('Refusing test cleanup: DATABASE_URL_TEST must use a local disposable database ending in _test.');
 }
 
 process.env.DATABASE_URL = testUrl;

@@ -104,9 +104,13 @@ function assertDisposableDemoDatabase() {
   if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_SEED !== 'true' || !rawUrl) {
     throw new Error('Demo seed requires ALLOW_DEMO_SEED=true and a disposable non-production database.');
   }
-  const databaseName = new URL(rawUrl).pathname.slice(1);
-  if (!/(?:_demo|_test)$/.test(databaseName)) {
-    throw new Error('Demo seed is allowed only for databases ending in _demo or _test.');
+  const databaseUrl = new URL(rawUrl);
+  const databaseName = databaseUrl.pathname.slice(1);
+  if (
+    !/(?:_demo|_test)$/.test(databaseName) ||
+    !['localhost', '127.0.0.1', '[::1]', 'postgres'].includes(databaseUrl.hostname)
+  ) {
+    throw new Error('Demo seed is allowed only for local databases ending in _demo or _test.');
   }
 }
 
