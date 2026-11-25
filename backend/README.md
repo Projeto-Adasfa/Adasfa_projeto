@@ -28,6 +28,8 @@ API: `http://localhost:3333`
 Swagger: `http://localhost:3333/api-docs`  
 Health: `http://localhost:3333/health`
 
+Em produção, o Swagger fica desativado se `ENABLE_SWAGGER` não for definido. Configure `TRUST_PROXY_HOPS` com o número de proxies confiáveis (por exemplo, `1` atrás de um único proxy reverso); deixe `0` quando a API recebe conexões diretamente.
+
 ## Scripts
 
 | Comando | Descrição |

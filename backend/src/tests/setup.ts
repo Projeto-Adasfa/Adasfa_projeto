@@ -9,6 +9,7 @@ process.env.FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:3000';
 process.env.PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL ?? 'http://localhost:3333';
 process.env.UPLOAD_DIR = process.env.UPLOAD_DIR ?? 'uploads-test';
 process.env.ENABLE_SWAGGER = 'false';
+process.env.TRUST_PROXY_HOPS = process.env.TRUST_PROXY_HOPS ?? '1';
 
 const testUrl = process.env.DATABASE_URL_TEST;
 if (!testUrl) {
