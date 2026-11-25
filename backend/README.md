@@ -63,6 +63,10 @@ A coluna `whatsapp_sent_status` foi omitida propositalmente.
 Dados pessoais de candidatos são restritos a administradores.  
 A ONG deve publicar aviso de privacidade e política de retenção/exclusão próprios.
 
+## Auditoria administrativa
+
+Alterações em Pix, WhatsApp e permissões, além de aprovações e rejeições de pedidos, geram registros com o identificador do responsável, a ação e os campos alterados. Os valores de Pix/WhatsApp, senhas, tokens e dados preenchidos por candidatos não são copiados para esses registros nem para logs de requisições. O prazo e o processo de retenção/exclusão dos registros de auditoria seguem pendentes de decisão da ONG; veja `DECISOES.md`.
+
 ## Exemplos curl
 
 ```bash
