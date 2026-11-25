@@ -5,6 +5,7 @@ import { normalizeBrazilianPhone } from '../../lib/phone';
 import { buildWhatsAppUrl } from '../../lib/whatsapp';
 import { toPublicAnimal } from '../animals/service';
 import type { AdminAdoptionRequestsQuery, CreateAdoptionRequestInput } from './schemas';
+import { recordAudit } from '../../lib/audit';
 
 function toAdminRequest(request: AdoptionRequest & { animal?: Parameters<typeof toPublicAnimal>[0] }) {
   return {
@@ -110,7 +111,7 @@ export async function getAdminRequestById(id: string) {
   return toAdminRequest(request);
 }
 
-export async function approveRequest(id: string) {
+export async function approveRequest(id: string, actorUserId: string) {
   return prisma.$transaction(async (tx) => {
     const request = await tx.adoptionRequest.findUnique({ where: { id } });
     if (!request) {
@@ -170,6 +171,14 @@ export async function approveRequest(id: string) {
       data: { status: 'rejected' },
     });
 
+    await recordAudit(tx, {
+      actorUserId,
+      action: 'adoption_request.approved',
+      entity: 'adoption_request',
+      entityId: request.id,
+      details: { animalId: animal.id },
+    });
+
     return {
       request: {
         id: request.id,
@@ -190,26 +199,26 @@ export async function approveRequest(id: string) {
   });
 }
 
-export async function rejectRequest(id: string) {
-  const request = await prisma.adoptionRequest.findUnique({ where: { id } });
-  if (!request) {
-    throw notFound('Solicitação não encontrada.');
-  }
-  if (request.status !== 'pending') {
-    throw conflict('Solicitação já finalizada.');
-  }
+export async function rejectRequest(id: string, actorUserId: string) {
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.adoptionRequest.findUnique({ where: { id } });
+    if (!request) throw notFound('Solicitação não encontrada.');
+    if (request.status !== 'pending') throw conflict('Solicitação já finalizada.');
 
-  const updated = await prisma.adoptionRequest.updateMany({
-    where: { id, status: 'pending' },
-    data: { status: 'rejected' },
+    const updated = await tx.adoptionRequest.updateMany({
+      where: { id, status: 'pending' },
+      data: { status: 'rejected' },
+    });
+    if (updated.count !== 1) throw conflict('Conflito ao rejeitar solicitação.');
+
+    await recordAudit(tx, {
+      actorUserId,
+      action: 'adoption_request.rejected',
+      entity: 'adoption_request',
+      entityId: request.id,
+      details: { animalId: request.animalId },
+    });
+
+    return { id, status: 'rejected' as const, animalId: request.animalId };
   });
-  if (updated.count !== 1) {
-    throw conflict('Conflito ao rejeitar solicitação.');
-  }
-
-  return {
-    id,
-    status: 'rejected' as const,
-    animalId: request.animalId,
-  };
 }

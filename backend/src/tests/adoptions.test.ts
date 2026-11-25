@@ -37,6 +37,10 @@ describe('adoptions flows', () => {
     const refreshed = await prisma.animal.findUnique({ where: { id: animal.id } });
     expect(refreshed?.status).toBe('adopted');
     expect(await prisma.adoption.count({ where: { animalId: animal.id } })).toBe(1);
+    const audit = await prisma.auditLog.findFirst({ where: { entityId: requestRow.id } });
+    expect(audit?.actorUserId).toBeTruthy();
+    expect(audit?.action).toBe('adoption_request.approved');
+    expect(audit?.details).toEqual({ animalId: animal.id });
   });
 
   it('aprova duas solicitações simultâneas: apenas uma adoção', async () => {
@@ -90,6 +94,7 @@ describe('adoptions flows', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe('rejected');
+    expect(await prisma.auditLog.count({ where: { action: 'adoption_request.rejected', entityId: requestRow.id } })).toBe(1);
     const refreshed = await prisma.animal.findUnique({ where: { id: animal.id } });
     expect(refreshed?.status).toBe('available');
   });
