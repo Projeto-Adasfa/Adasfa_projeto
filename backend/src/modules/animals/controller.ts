@@ -76,12 +76,13 @@ export async function remove(req: Request, res: Response, next: NextFunction) {
 }
 
 export async function uploadPhoto(req: Request, res: Response, next: NextFunction) {
+  let uploaded: { photoUrl: string; photoPublicId: string } | undefined;
   try {
     if (!req.file) {
       throw validationError('Arquivo photo é obrigatório.');
     }
 
-    const uploaded = await mediaService.uploadAnimalPhoto(req.file);
+    uploaded = await mediaService.uploadAnimalPhoto(req.file);
     const { animal, previousPublicId } = await animalsService.updateAnimalPhoto(
       paramId(req),
       uploaded,
@@ -93,6 +94,9 @@ export async function uploadPhoto(req: Request, res: Response, next: NextFunctio
 
     return sendData(res, { photoUrl: animal.photoUrl, animal });
   } catch (error) {
+    if (uploaded) {
+      await mediaService.deleteLocalAsset(uploaded.photoPublicId);
+    }
     return next(error);
   }
 }
