@@ -1,4 +1,4 @@
-import type { Animal, Prisma } from '@prisma/client';
+import { Prisma, type Animal } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { conflict, notFound } from '../../lib/errors';
 import type {
@@ -242,5 +242,13 @@ export async function markAnimalAdoptedManually(id: string, input: MarkAdoptedIn
         createdAt: adoption.createdAt.toISOString(),
       },
     };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }).catch((error: unknown) => {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2034' || error.code === 'P2002')
+    ) {
+      throw conflict('Adoção entrou em conflito com outra operação.');
+    }
+    throw error;
   });
 }

@@ -58,6 +58,24 @@ describe('adoptions flows', () => {
     const statuses = [a.status, b.status].sort();
     expect(statuses).toEqual([200, 409]);
     expect(await prisma.adoption.count({ where: { animalId: animal.id } })).toBe(1);
+    expect(await prisma.adoptionRequest.count({ where: { animalId: animal.id, status: 'pending' } })).toBe(0);
+  });
+
+  it('serializa aprovação e adoção manual concorrentes', async () => {
+    await createUser({ email: 'admin@test.com', password: 'Password123!', role: 'admin' });
+    const token = await loginAs('admin@test.com', 'Password123!');
+    const animal = await createAnimal();
+    const requestRow = await createPendingRequest(animal.id);
+
+    const [approval, manual] = await Promise.all([
+      request(app).post(`/api/v1/admin/adoption-requests/${requestRow.id}/approve`).set('Authorization', `Bearer ${token}`),
+      request(app).post(`/api/v1/admin/animals/${animal.id}/mark-adopted`).set('Authorization', `Bearer ${token}`).send({ notes: 'Adoção presencial' }),
+    ]);
+
+    expect([approval.status, manual.status].filter((status) => status === 409)).toHaveLength(1);
+    expect([approval.status, manual.status].filter((status) => status === 200 || status === 201)).toHaveLength(1);
+    expect(await prisma.adoption.count({ where: { animalId: animal.id } })).toBe(1);
+    expect(await prisma.adoptionRequest.count({ where: { animalId: animal.id, status: 'pending' } })).toBe(0);
   });
 
   it('rejeita solicitação sem alterar animal', async () => {
