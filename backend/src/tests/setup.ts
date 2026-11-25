@@ -10,9 +10,15 @@ process.env.PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL ?? 'http://localhost:3
 process.env.UPLOAD_DIR = process.env.UPLOAD_DIR ?? 'uploads-test';
 process.env.ENABLE_SWAGGER = 'false';
 
-const testUrl =
-  process.env.DATABASE_URL_TEST ??
-  'postgresql://adafa:adafa@localhost:5432/adafa_db_test?schema=public';
+const testUrl = process.env.DATABASE_URL_TEST;
+if (!testUrl) {
+  throw new Error('DATABASE_URL_TEST is required; tests never fall back to DATABASE_URL.');
+}
+const parsedTestUrl = new URL(testUrl);
+const testDatabaseName = parsedTestUrl.pathname.slice(1);
+if (!/(?:_test)$/.test(testDatabaseName) || !['localhost', '127.0.0.1', '[::1]', 'postgres'].includes(parsedTestUrl.hostname)) {
+  throw new Error('Refusing test cleanup: DATABASE_URL_TEST must use a local disposable database ending in _test.');
+}
 
 process.env.DATABASE_URL = testUrl;
 
