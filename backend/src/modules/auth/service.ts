@@ -9,6 +9,7 @@ function toPublicUser(user: {
   name: string;
   email: string;
   role: 'admin' | 'voluntario';
+  tokenVersion: number;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -39,6 +40,7 @@ export async function login(input: LoginInput) {
     sub: user.id,
     role: user.role,
     email: user.email,
+    tokenVersion: user.tokenVersion,
   });
 
   return {

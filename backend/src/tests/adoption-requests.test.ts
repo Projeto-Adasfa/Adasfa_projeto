@@ -32,12 +32,27 @@ describe('adoption-requests', () => {
   });
 
   it('cria solicitação válida com 201 e whatsappUrl', async () => {
+    await createUser({ email: 'admin@test.com', password: 'Password123!', role: 'admin' });
+    await createUser({ email: 'vol@test.com', password: 'Password123!', role: 'voluntario' });
+    const adminToken = await loginAs('admin@test.com', 'Password123!');
+    const volunteerToken = await loginAs('vol@test.com', 'Password123!');
     const animal = await createAnimal({ name: 'Luna' });
     const res = await request(app).post('/api/v1/adoption-requests').send(validPayload(animal.id));
     expect(res.status).toBe(201);
     expect(res.body.data.status).toBe('pending');
+    expect(res.body.data.applicantName).toBeUndefined();
+    expect(res.body.data.applicantEmail).toBeUndefined();
     expect(res.body.data.whatsappUrl).toContain('https://wa.me/');
     expect(res.body.data.whatsappUrl).toContain(encodeURIComponent('Luna'));
+
+    const id = res.body.data.id as string;
+    expect((await request(app).get(`/api/v1/admin/adoption-requests/${id}`)).status).toBe(401);
+    expect((await request(app).get(`/api/v1/admin/adoption-requests/${id}`).set('Authorization', `Bearer ${volunteerToken}`)).status).toBe(403);
+    const privateDetails = await request(app)
+      .get(`/api/v1/admin/adoption-requests/${id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(privateDetails.status).toBe(200);
+    expect(privateDetails.body.data.applicantEmail).toBe('maria@example.com');
   });
 
   it('voluntário não pode aprovar solicitação', async () => {
