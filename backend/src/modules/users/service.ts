@@ -67,7 +67,9 @@ export async function updateUser(actorUserId: string, id: string, input: UpdateU
         email: input.email,
         role: input.role,
         isActive: input.isActive,
-        ...(passwordHash ? { passwordHash } : {}),
+        ...(passwordHash
+          ? { passwordHash, tokenVersion: { increment: 1 } }
+          : {}),
       },
     });
 

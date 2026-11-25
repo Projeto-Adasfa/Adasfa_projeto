@@ -23,7 +23,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     }
 
     const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || user.tokenVersion !== payload.tokenVersion) {
       throw unauthorized('Conta inativa ou inexistente.');
     }
 

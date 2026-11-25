@@ -6,6 +6,7 @@ export type JwtPayload = {
   sub: string;
   role: UserRole;
   email: string;
+  tokenVersion: number;
 };
 
 export function signAccessToken(payload: JwtPayload): string {
