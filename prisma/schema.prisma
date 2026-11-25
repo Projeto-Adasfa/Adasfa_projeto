@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  voluntario
+}
+
+enum AnimalSpecies {
+  dog
+  cat
+}
+
+enum AnimalSex {
+  male
+  female
+}
+
+enum AnimalSize {
+  P
+  M
+  G
+}
+
+enum AnimalStatus {
+  available
+  adopted
+  treatment
+}
+
+enum HousingType {
+  house
+  apartment
+}
+
+enum AdoptionRequestStatus {
+  pending
+  approved
+  rejected
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Animal {
+  id             String        @id @default(uuid()) @db.Uuid
+  name           String
+  species        AnimalSpecies
+  sex            AnimalSex
+  size           AnimalSize
+  ageDescription String        @map("age_description")
+  description    String
+  photoUrl       String?       @map("photo_url")
+  photoPublicId  String?       @map("photo_public_id")
+  status         AnimalStatus  @default(available)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  deletedAt      DateTime?     @map("deleted_at")
+
+  adoptionRequests AdoptionRequest[]
+  adoption         Adoption?
+
+  @@index([status])
+  @@index([species])
+  @@index([sex])
+  @@index([size])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@map("animals")
+}
+
+model AdoptionRequest {
+  id                 String                @id @default(uuid()) @db.Uuid
+  animalId           String                @map("animal_id") @db.Uuid
+  applicantName      String                @map("applicant_name")
+  applicantWhatsapp  String                @map("applicant_whatsapp")
+  applicantEmail     String                @map("applicant_email")
+  city               String
+  neighborhood       String
+  housingType        HousingType           @map("housing_type")
+  hasOtherPets       Boolean               @map("has_other_pets")
+  agreedToTerms      Boolean               @map("agreed_to_terms")
+  status             AdoptionRequestStatus @default(pending)
+  createdAt          DateTime              @default(now()) @map("created_at")
+  updatedAt          DateTime              @updatedAt @map("updated_at")
+
+  animal   Animal    @relation(fields: [animalId], references: [id])
+  adoption Adoption?
+
+  @@index([status])
+  @@index([animalId])
+  @@index([createdAt])
+  @@map("adoption_requests")
+}
+
+model Adoption {
+  id                 String   @id @default(uuid()) @db.Uuid
+  animalId           String   @unique @map("animal_id") @db.Uuid
+  adoptionRequestId  String?  @unique @map("adoption_request_id") @db.Uuid
+  adoptionDate       DateTime @map("adoption_date")
+  notes              String?
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  animal          Animal           @relation(fields: [animalId], references: [id])
+  adoptionRequest AdoptionRequest? @relation(fields: [adoptionRequestId], references: [id])
+
+  @@index([adoptionDate])
+  @@map("adoptions")
+}
+
+model NgoSettings {
+  id              String   @id @default(uuid()) @db.Uuid
+  ngoWhatsapp     String?  @map("ngo_whatsapp")
+  pixKey          String?  @map("pix_key")
+  pixBeneficiary  String?  @map("pix_beneficiary")
+  pixQrCodeUrl    String?  @map("pix_qr_code_url")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("ngo_settings")
+}

@@ -1,0 +1,60 @@
+@base = http://localhost:3333
+@token = {{login.response.body.data.accessToken}}
+
+### Health
+GET {{base}}/health
+
+### Login
+# @name login
+POST {{base}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "AdminPass123!"
+}
+
+### Me
+GET {{base}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+
+### List animals
+GET {{base}}/api/v1/animals?status=available&page=1&limit=12
+
+### Create animal
+POST {{base}}/api/v1/admin/animals
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Luna",
+  "species": "dog",
+  "sex": "female",
+  "size": "M",
+  "ageDescription": "2 anos",
+  "description": "Carinhosa e brincalhona",
+  "status": "available"
+}
+
+### Create adoption request
+POST {{base}}/api/v1/adoption-requests
+Content-Type: application/json
+
+{
+  "animalId": "UUID_DO_ANIMAL",
+  "applicantName": "Maria Silva",
+  "applicantWhatsapp": "71999998888",
+  "applicantEmail": "maria@example.com",
+  "city": "Salvador",
+  "neighborhood": "Centro",
+  "housingType": "apartment",
+  "hasOtherPets": true,
+  "agreedToTerms": true
+}
+
+### Dashboard
+GET {{base}}/api/v1/admin/dashboard/summary
+Authorization: Bearer {{token}}
+
+### Public settings
+GET {{base}}/api/v1/public-settings
