@@ -32,6 +32,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await prisma.auditLog.deleteMany();
   await prisma.adoption.deleteMany();
   await prisma.adoptionRequest.deleteMany();
   await prisma.animal.deleteMany();

@@ -23,7 +23,7 @@ export async function getAdmin(_req: Request, res: Response, next: NextFunction)
 
 export async function update(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await service.updateSettings(req.body as UpdateSettingsInput);
+    const data = await service.updateSettings(req.user!.id, req.body as UpdateSettingsInput);
     return sendData(res, data);
   } catch (error) {
     return next(error);
